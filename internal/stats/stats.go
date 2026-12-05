@@ -36,6 +36,13 @@ func (s *Store) Allowed(k string) { s.mu.Lock(); s.get(k).Allowed++; s.mu.Unlock
 func (s *Store) Limited(k string) { s.mu.Lock(); s.get(k).Limited++; s.mu.Unlock() }
 func (s *Store) Unauth()          { s.mu.Lock(); s.Unauthorized++; s.mu.Unlock() }
 
+// UnauthorizedCount returns the number of rejected requests, read under lock.
+func (s *Store) UnauthorizedCount() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Unauthorized
+}
+
 // Snapshot returns a copy of all counters.
 func (s *Store) Snapshot() map[string]KeyStats {
 	s.mu.Lock()
