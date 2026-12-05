@@ -61,6 +61,12 @@ func NewHandler(cfg *Config, now func() time.Time) (http.Handler, error) {
 	}
 	clients := map[string]auth.Client{}
 	for _, c := range cfg.Clients {
+		if c.Key == "" {
+			// Skip clients whose key expanded to empty (e.g. an unset
+			// ${PARTNER_API_KEY}); registering "" would let requests
+			// with no API key authenticate as this client.
+			continue
+		}
 		clients[c.Key] = c
 	}
 	st := stats.New()
@@ -91,7 +97,7 @@ func NewHandler(cfg *Config, now func() time.Time) (http.Handler, error) {
 	})
 	mux.Handle("/stats", auth.Middleware(clients, st.Unauth, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"clients": st.Snapshot(), "unauthorized": st.Unauthorized})
+		json.NewEncoder(w).Encode(map[string]any{"clients": st.Snapshot(), "unauthorized": st.UnauthorizedCount()})
 	})))
 	mux.Handle("/", auth.Middleware(clients, st.Unauth, limited))
 	return mux, nil
